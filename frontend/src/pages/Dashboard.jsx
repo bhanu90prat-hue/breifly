@@ -40,6 +40,23 @@ export default function Dashboard({ onNavigate, onNotify }) {
   if (!data) return null;
 
   const { stats, upcoming, byAssignee, trend, recentMeetings } = data;
+  const hasData = stats.total > 0 || recentMeetings.length > 0;
+
+  if (!hasData) {
+    return (
+      <div>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-medium tracking-tight text-zinc-100">Overview</h1>
+            <p className="mt-0.5 text-sm text-zinc-500">
+              Follow-through across the team at a glance.
+            </p>
+          </div>
+          <Button onClick={() => onNavigate("actionItems")}>New action item</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
