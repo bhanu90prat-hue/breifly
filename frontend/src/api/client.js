@@ -68,4 +68,6 @@ export const api = {
       body: JSON.stringify({ actionItemId }),
     }),
   reminders: () => request("/summary/reminders"),
+  contact: (payload) =>
+    request("/contact", { method: "POST", body: JSON.stringify(payload) }),
 };

@@ -7,6 +7,7 @@ import dashboardRouter from "./routes/dashboard.js";
 import integrationsRouter from "./routes/integrations.js";
 import summaryRouter from "./routes/summary.js";
 import authRouter from "./routes/auth.js";
+import contactRouter from "./routes/contact.js";
 
 export function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ export function createApp() {
   app.use("/api/integrations", integrationsRouter);
   app.use("/api/summary", summaryRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/contact", contactRouter);
 
   app.use("/api/members", (req, res) => {
     res.json(load().members);

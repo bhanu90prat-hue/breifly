@@ -6,9 +6,41 @@ import Meetings from "./pages/Meetings.jsx";
 import Integrations from "./pages/Integrations.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
+import CookieBanner from "./components/CookieBanner.jsx";
+import PublicShell from "./pages/public/PublicShell.jsx";
+import PrivacyPage from "./pages/public/privacy.jsx";
+import TermsPage from "./pages/public/terms.jsx";
+import CookiesPage from "./pages/public/cookies.jsx";
+import ContactPage from "./pages/public/ContactPage.jsx";
+import NotFoundPage from "./pages/public/NotFoundPage.jsx";
+import { navigate, usePath } from "./lib/router.js";
+import usePageMeta from "./hooks/usePageMeta.js";
+import { initAnalytics, track } from "./analytics.js";
+import { SITE } from "./config.js";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
 
 const SESSION_KEY = "briefly-session";
+
+const APP_ROUTES = {
+  "/": { id: "dashboard", title: "Overview" },
+  "/action-items": { id: "actionItems", title: "Action Items" },
+  "/meetings": { id: "meetings", title: "Meetings" },
+  "/integrations": { id: "integrations", title: "Integrations" },
+};
+
+const PAGE_PATH = {
+  dashboard: "/",
+  actionItems: "/action-items",
+  meetings: "/meetings",
+  integrations: "/integrations",
+};
+
+const PUBLIC_ROUTES = {
+  "/privacy": { title: "Privacy Policy", component: PrivacyPage },
+  "/terms": { title: "Terms of Service", component: TermsPage },
+  "/cookies": { title: "Cookie Policy", component: CookiesPage },
+  "/contact": { title: "Contact", component: ContactPage },
+};
 
 function loadUser() {
   try {
@@ -19,11 +51,33 @@ function loadUser() {
 }
 
 export default function App() {
-  const [page, setPage] = useState("dashboard");
+  const path = usePath();
   const [toast, setToast] = useState(null);
   const [commandOpen, setCommandOpen] = useState(false);
   const [user, setUser] = useState(loadUser);
   const toastTimer = useRef(null);
+
+  const appRoute = APP_ROUTES[path];
+  const publicRoute = PUBLIC_ROUTES[path];
+  const notFound = !appRoute && !publicRoute;
+
+  usePageMeta(
+    appRoute?.title || publicRoute?.title || (notFound ? "Page Not Found" : ""),
+    appRoute
+      ? SITE.description
+      : publicRoute
+        ? undefined
+        : SITE.description,
+  );
+
+  useEffect(() => {
+    initAnalytics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (path) track("page_view", { page_path: path });
+  }, [path]);
 
   const notify = useCallback((message, type = "success") => {
     setToast({ message, type });
@@ -34,13 +88,13 @@ export default function App() {
   const handleLogin = useCallback((session) => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     setUser(session.user);
-    setPage("dashboard");
+    navigate("/");
   }, []);
 
   const handleLogout = useCallback(() => {
     localStorage.removeItem(SESSION_KEY);
     setUser(null);
-    setPage("dashboard");
+    navigate("/");
   }, []);
 
   useEffect(() => {
@@ -63,34 +117,57 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [user]);
 
+  const onNavigate = useCallback((id) => navigate(PAGE_PATH[id] || "/"), []);
+
+  let content;
+  if (notFound) {
+    content = (
+      <PublicShell authed={!!user}>
+        <NotFoundPage />
+      </PublicShell>
+    );
+  } else if (publicRoute) {
+    const Page = publicRoute.component;
+    content = (
+      <PublicShell authed={!!user}>
+        <Page />
+      </PublicShell>
+    );
+  } else if (!user) {
+    content = <LoginScreen onLogin={handleLogin} onNotify={notify} />;
+  } else {
+    const pageId = appRoute.id;
+    content = (
+      <Layout
+        page={pageId}
+        onNavigate={onNavigate}
+        onOpenCommand={() => setCommandOpen(true)}
+        user={user}
+        onLogout={handleLogout}
+      >
+        {pageId === "dashboard" && <Dashboard onNavigate={onNavigate} onNotify={notify} />}
+        {pageId === "actionItems" && (
+          <ActionItems currentUser={user} onNotify={notify} />
+        )}
+        {pageId === "meetings" && <Meetings onNotify={notify} />}
+        {pageId === "integrations" && <Integrations onNotify={notify} />}
+      </Layout>
+    );
+  }
+
   return (
     <>
-      {user ? (
-        <Layout
-          page={page}
-          onNavigate={setPage}
-          onOpenCommand={() => setCommandOpen(true)}
-          user={user}
-          onLogout={handleLogout}
-        >
-          {page === "dashboard" && <Dashboard onNavigate={setPage} onNotify={notify} />}
-          {page === "actionItems" && (
-            <ActionItems currentUser={user} onNotify={notify} />
-          )}
-          {page === "meetings" && <Meetings onNotify={notify} />}
-          {page === "integrations" && <Integrations onNotify={notify} />}
-        </Layout>
-      ) : (
-        <LoginScreen onLogin={handleLogin} onNotify={notify} />
-      )}
+      {content}
 
-      {user && (
+      {user && appRoute && (
         <CommandPalette
           open={commandOpen}
           onOpenChange={setCommandOpen}
-          onNavigate={setPage}
+          onNavigate={onNavigate}
         />
       )}
+
+      <CookieBanner />
 
       {toast && (
         <div className="fixed left-1/2 top-16 z-[60] -translate-x-1/2">
