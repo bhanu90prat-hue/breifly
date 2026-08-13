@@ -1,0 +1,16 @@
+{
+  "name": "briefly-backend",
+  "version": "0.1.0",
+  "description": "Briefly API - AI-powered meeting action item tracker",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
