@@ -64,7 +64,7 @@ export default function CommandPalette({ open, onOpenChange, onNavigate }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh]">
       <div
-        className="fixed inset-0 bg-zinc-950/70"
+        className="fixed inset-0 bg-black/70"
         onClick={() => onOpenChange(false)}
       />
       <div className="glass w-full max-w-md overflow-hidden" role="dialog" aria-label="Command palette">

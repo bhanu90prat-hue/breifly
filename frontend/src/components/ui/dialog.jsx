@@ -18,7 +18,7 @@ function Dialog({ open, onOpenChange, children, className }) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-[12vh]">
       <div
-        className="fixed inset-0 bg-zinc-950/70"
+        className="fixed inset-0 bg-black/70"
         onClick={() => onOpenChange(false)}
       />
       <div className={cn("glass relative w-full max-w-lg", className)} role="dialog">

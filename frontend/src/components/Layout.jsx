@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "../lib/utils.js";
 import { Avatar } from "./ui/avatar.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -104,6 +105,8 @@ export default function Layout({
                   ⌘K
                 </kbd>
               </button>
+
+              <ThemeToggle />
 
               <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />

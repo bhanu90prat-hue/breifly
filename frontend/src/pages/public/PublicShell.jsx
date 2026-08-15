@@ -1,5 +1,6 @@
 import { Zap } from "lucide-react";
 import { navigate, usePath } from "../../lib/router.js";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 
 const LINKS = [
   { to: "/contact", label: "Contact" },
@@ -44,12 +45,15 @@ export default function PublicShell({ authed, children }) {
           })}
         </nav>
 
-        <button
-          onClick={() => navigate("/")}
-          className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indigo-500 px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
-        >
-          {authed ? "Open app" : "Sign in"}
-        </button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            onClick={() => navigate("/")}
+            className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indigo-500 px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-400"
+          >
+            {authed ? "Open app" : "Sign in"}
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">{children}</main>

@@ -4,6 +4,7 @@ import { api } from "../api/client.js";
 import { Button } from "./ui/button.jsx";
 import { Input } from "./ui/input.jsx";
 import { cn } from "../lib/utils.js";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 export default function LoginScreen({ onLogin, onNotify }) {
   const [mode, setMode] = useState("login");
@@ -37,6 +38,9 @@ export default function LoginScreen({ onLogin, onNotify }) {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center p-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <div className="glass w-full max-w-md p-6">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-white">
