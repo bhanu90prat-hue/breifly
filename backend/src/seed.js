@@ -36,39 +36,46 @@ export function seed() {
   const meetings = [
     {
       id: "meet-1",
+      ownerId: "m-1",
       title: "Sprint Planning — Sprint 14",
       source: "Google Meet",
       startedAt: daysAgo(6),
       durationMin: 45,
       status: "processed",
       attendeeIds: ["m-1", "m-2", "m-3", "m-4"],
+      pushedTo: ["Asana", "Jira"],
       summary:
         "Agreed on scope for Sprint 14. Prioritized onboarding revamp and API pagination. Flagged risk around the Notion sync.",
     },
     {
       id: "meet-2",
+      ownerId: "m-1",
       title: "Design Review — Onboarding Flow",
       source: "Zoom",
       startedAt: daysAgo(4),
       durationMin: 30,
       status: "processed",
       attendeeIds: ["m-2", "m-3"],
+      pushedTo: ["Jira"],
       summary:
         "Reviewed the new onboarding flow mockups. Feedback: reduce steps from 5 to 3, clarify permissions screen.",
     },
     {
       id: "meet-3",
+      ownerId: "m-1",
       title: "API Performance Retro",
       source: "Google Meet",
       startedAt: daysAgo(2),
       durationMin: 40,
       status: "processed",
       attendeeIds: ["m-1", "m-4"],
+      pushedTo: ["Asana"],
       summary:
         "Investigated slow /meetings endpoint. Root cause: N+1 queries. Plan to batch-fetch attendees.",
     },
     {
       id: "meet-4",
+      ownerId: "m-1",
       title: "Weekly Product Sync",
       source: "Slack Huddles",
       startedAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
@@ -90,109 +97,149 @@ Marcus: Perfect. Everyone, please update the Jira board today.`,
   const actionItems = [
     {
       id: "ai-1",
+      ownerId: "m-1",
       meetingId: "meet-1",
       title: "Reduce onboarding to 3 steps",
       assigneeId: "m-3",
       deadline: daysFromNow(5),
       status: STATUS.IN_PROGRESS,
       priority: "high",
+      syncedTo: "Asana",
       createdAt: daysAgo(6),
     },
     {
       id: "ai-2",
+      ownerId: "m-1",
       meetingId: "meet-1",
       title: "Draft API pagination spec",
       assigneeId: "m-4",
       deadline: daysFromNow(8),
       status: STATUS.PENDING,
       priority: "medium",
+      syncedTo: "Jira",
       createdAt: daysAgo(6),
     },
     {
       id: "ai-3",
+      ownerId: "m-1",
       meetingId: "meet-1",
       title: "Update sprint board in Jira",
       assigneeId: "m-2",
       deadline: daysAgo(1),
       status: STATUS.OVERDUE,
       priority: "medium",
+      syncedTo: "Asana",
       createdAt: daysAgo(6),
     },
     {
       id: "ai-4",
+      ownerId: "m-1",
       meetingId: "meet-2",
       title: "Rework permissions screen mockup",
       assigneeId: "m-3",
       deadline: daysAgo(2),
       status: STATUS.DONE,
       priority: "high",
+      syncedTo: "Jira",
       createdAt: daysAgo(4),
     },
     {
       id: "ai-5",
+      ownerId: "m-1",
       meetingId: "meet-2",
       title: "Book user testing sessions",
       assigneeId: "m-2",
       deadline: daysFromNow(3),
       status: STATUS.DONE,
       priority: "low",
+      syncedTo: null,
       createdAt: daysAgo(4),
     },
     {
       id: "ai-6",
+      ownerId: "m-1",
       meetingId: "meet-3",
       title: "Batch-fetch attendees to fix N+1",
       assigneeId: "m-1",
       deadline: daysFromNow(2),
       status: STATUS.IN_PROGRESS,
       priority: "high",
+      syncedTo: "Asana",
       createdAt: daysAgo(2),
     },
     {
       id: "ai-7",
+      ownerId: "m-1",
       meetingId: "meet-3",
       title: "Add index on meetings.started_at",
       assigneeId: "m-4",
       deadline: daysFromNow(7),
       status: STATUS.DONE,
       priority: "medium",
+      syncedTo: null,
       createdAt: daysAgo(2),
     },
     {
       id: "ai-8",
+      ownerId: "m-1",
       meetingId: "meet-4",
       title: "Ship quick-fix for Notion sync timeouts",
       assigneeId: "m-1",
       deadline: daysFromNow(4),
       status: STATUS.PENDING,
       priority: "high",
+      syncedTo: null,
       createdAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
     },
     {
       id: "ai-9",
+      ownerId: "m-1",
       meetingId: "meet-4",
       title: "Prepare customer feedback summary",
       assigneeId: "m-2",
       deadline: daysFromNow(2),
       status: STATUS.PENDING,
       priority: "medium",
+      syncedTo: null,
       createdAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
     },
   ];
 
-  const integrations = [
-    { id: "int-1", name: "Asana", icon: "A", connected: true, type: "task" },
-    { id: "int-2", name: "Jira", icon: "J", connected: true, type: "task" },
-    { id: "int-3", name: "Notion", icon: "N", connected: false, type: "task" },
-    { id: "int-4", name: "Trello", icon: "T", connected: false, type: "task" },
-    { id: "int-5", name: "Google Meet", icon: "G", connected: true, type: "meeting" },
-    { id: "int-6", name: "Zoom", icon: "Z", connected: true, type: "meeting" },
-    { id: "int-7", name: "Slack", icon: "S", connected: true, type: "channel" },
-    { id: "int-8", name: "Microsoft Teams", icon: "M", connected: false, type: "meeting" },
+  const integrationCatalog = [
+    { id: "int-1", name: "Asana", icon: "A", type: "task", scopes: ["tasks:write", "projects:read"] },
+    { id: "int-2", name: "Jira", icon: "J", type: "task", scopes: ["issues:write", "board:read"] },
+    { id: "int-3", name: "Notion", icon: "N", type: "task", scopes: ["page:write", "database:read"] },
+    { id: "int-4", name: "Trello", icon: "T", type: "task", scopes: ["cards:write", "boards:read"] },
+    { id: "int-5", name: "Google Meet", icon: "G", type: "meeting", scopes: ["meetings:read", "recording:read"] },
+    { id: "int-6", name: "Zoom", icon: "Z", type: "meeting", scopes: ["meeting:write", "recording:read"] },
+    { id: "int-7", name: "Slack", icon: "S", type: "channel", scopes: ["chat:write", "channel:read"] },
+    { id: "int-8", name: "Microsoft Teams", icon: "M", type: "meeting", scopes: ["meeting:write", "channel:read"] },
+  ];
+
+  function conn(intId, scopes) {
+    return {
+      id: `conn-${intId}`,
+      ownerId: "m-1",
+      integrationId: intId,
+      connected: true,
+      accountEmail: "ava@acme.io",
+      scopes,
+      tokenExpiresAt: daysFromNow(2),
+      connectedAt: daysAgo(10),
+      lastSyncedAt: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
+    };
+  }
+
+  const connections = [
+    conn("int-1", ["tasks:write", "projects:read"]),
+    conn("int-2", ["issues:write", "board:read"]),
+    conn("int-5", ["meetings:read", "recording:read"]),
+    conn("int-6", ["meeting:write", "recording:read"]),
+    conn("int-7", ["chat:write", "channel:read"]),
   ];
 
   const reminders = [
-    { id: "rem-1", recipientId: "m-2", actionItemId: "ai-3", sentAt: daysAgo(1), channel: "slack" },
+    { id: "rem-1", ownerId: "m-1", recipientId: "m-2", actionItemId: "ai-3", sentAt: daysAgo(1), channel: "slack" },
   ];
 
   Object.assign(db, {
@@ -200,13 +247,15 @@ Marcus: Perfect. Everyone, please update the Jira board today.`,
     members,
     meetings,
     actionItems,
-    integrations,
+    integrations: integrationCatalog,
     reminders,
+    connections,
+    oauthStates: [],
     createdAt: now.toISOString(),
   });
 
   save();
-  console.log("Seed complete: 4 members, 4 meetings, 9 action items, 8 integrations");
+  console.log("Seed complete: 4 members, 4 meetings, 9 action items, 8 integration catalog, 5 connections");
 }
 
 seed();

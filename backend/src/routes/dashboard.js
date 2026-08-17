@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { load } from "../store.js";
+import { requireAuth } from "./auth.js";
 
 const router = Router();
 
-router.get("/", (req, res) => {
+router.get("/", requireAuth, (req, res) => {
   const db = load();
   const now = Date.now();
-  const items = db.actionItems;
+  const items = db.actionItems.filter((i) => i.ownerId === req.user.id);
+  const myMeetings = db.meetings.filter((m) => m.ownerId === req.user.id);
 
   const total = items.length;
   const done = items.filter((i) => i.status === "done").length;
@@ -42,7 +44,7 @@ router.get("/", (req, res) => {
     return { label: new Date(start).toLocaleDateString("en-US", { weekday: "short" }), completed };
   });
 
-  const recentMeetings = db.meetings
+  const recentMeetings = myMeetings
     .slice()
     .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))
     .slice(0, 5);

@@ -4,9 +4,9 @@ import { requireAuth } from "./auth.js";
 
 const router = Router();
 
-router.get("/weekly", (req, res) => {
+router.get("/weekly", requireAuth, (req, res) => {
   const db = load();
-  const items = db.actionItems;
+  const items = db.actionItems.filter((i) => i.ownerId === req.user.id);
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 86400000);
 
@@ -24,7 +24,7 @@ router.get("/weekly", (req, res) => {
     })
     .sort((a, b) => b.rate - a.rate);
 
-  const meetingsThisWeek = db.meetings.filter((m) => new Date(m.startedAt) >= weekAgo).length;
+  const meetingsThisWeek = db.meetings.filter((m) => m.ownerId === req.user.id && new Date(m.startedAt) >= weekAgo).length;
 
   res.json({
     weekLabel: "This week",
@@ -43,9 +43,13 @@ router.post("/reminders", requireAuth, (req, res) => {
   const { actionItemId, channel = "slack" } = req.body ?? {};
   const item = db.actionItems.find((i) => i.id === actionItemId);
   if (!item) return res.status(404).json({ error: "Action item not found" });
+  if (item.ownerId !== req.user.id) {
+    return res.status(403).json({ error: "You don't have access to this action item" });
+  }
 
   const reminder = {
     id: `rem-${Date.now()}`,
+    ownerId: req.user.id,
     actionItemId,
     channel,
     sentAt: new Date().toISOString(),
@@ -61,13 +65,15 @@ router.post("/reminders", requireAuth, (req, res) => {
   });
 });
 
-router.get("/reminders", (req, res) => {
+router.get("/reminders", requireAuth, (req, res) => {
   const db = load();
-  res.json(db.reminders.map((r) => ({
-    ...r,
-    item: db.actionItems.find((i) => i.id === r.actionItemId) ?? null,
-    recipient: db.members.find((m) => m.id === r.recipientId) ?? null,
-  })));
+  res.json(db.reminders
+    .filter((r) => r.ownerId === req.user.id)
+    .map((r) => ({
+      ...r,
+      item: db.actionItems.find((i) => i.id === r.actionItemId) ?? null,
+      recipient: db.members.find((m) => m.id === r.recipientId) ?? null,
+    })));
 });
 
 export default router;

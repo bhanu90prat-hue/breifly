@@ -10,9 +10,22 @@ export const DB_PATH = path.join(DATA_DIR, "db.json");
 
 let cache = null;
 
+export function emptyDb() {
+  return {
+    teams: [],
+    members: [],
+    meetings: [],
+    actionItems: [],
+    integrations: [],
+    reminders: [],
+    connections: [],
+    oauthStates: [],
+  };
+}
+
 export function load() {
   if (!fs.existsSync(DB_PATH)) {
-    cache = { teams: [], members: [], meetings: [], actionItems: [], integrations: [], reminders: [] };
+    cache = emptyDb();
     persist();
   }
   if (!cache) {
@@ -27,7 +40,7 @@ export function save() {
 }
 
 export function reset() {
-  cache = { teams: [], members: [], meetings: [], actionItems: [], integrations: [], reminders: [] };
+  cache = emptyDb();
   persist();
 }
 

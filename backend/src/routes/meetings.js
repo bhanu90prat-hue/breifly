@@ -5,20 +5,30 @@ import { requireAuth } from "./auth.js";
 
 const router = Router();
 
-function withMembers(m, members) {
-  return { ...m, attendees: m.attendeeIds?.map((id) => members.find((x) => x.id === id)).filter(Boolean) ?? [] };
+function withMembers(m, members, actionItems) {
+  return {
+    ...m,
+    attendees: m.attendeeIds?.map((id) => members.find((x) => x.id === id)).filter(Boolean) ?? [],
+    actionItems: actionItems ?? [],
+  };
 }
 
-router.get("/", (req, res) => {
+router.get("/", requireAuth, (req, res) => {
   const db = load();
-  res.json(db.meetings.map((m) => withMembers(m, db.members)));
+  const mine = db.meetings
+    .filter((m) => m.ownerId === req.user.id)
+    .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
+  res.json(mine.map((m) => withMembers(m, db.members, itemsFor(db, m.id))));
 });
 
-router.get("/:id", (req, res) => {
+router.get("/:id", requireAuth, (req, res) => {
   const db = load();
   const meeting = db.meetings.find((m) => m.id === req.params.id);
   if (!meeting) return res.status(404).json({ error: "Meeting not found" });
-  res.json(withMembers(meeting, db.members));
+  if (meeting.ownerId !== req.user.id) {
+    return res.status(403).json({ error: "You don't have access to this meeting" });
+  }
+  res.json(withMembers(meeting, db.members, itemsFor(db, meeting.id)));
 });
 
 router.post("/", requireAuth, (req, res) => {
@@ -28,6 +38,7 @@ router.post("/", requireAuth, (req, res) => {
 
   const meeting = {
     id: `meet-${Date.now()}`,
+    ownerId: req.user.id,
     title,
     source,
     attendeeIds,
@@ -36,6 +47,7 @@ router.post("/", requireAuth, (req, res) => {
     durationMin: 0,
     status: transcript ? "processing" : "recorded",
     summary: "",
+    pushedTo: [],
   };
   db.meetings.unshift(meeting);
   save();
@@ -46,6 +58,9 @@ router.post("/:id/process", requireAuth, (req, res) => {
   const db = load();
   const meeting = db.meetings.find((m) => m.id === req.params.id);
   if (!meeting) return res.status(404).json({ error: "Meeting not found" });
+  if (meeting.ownerId !== req.user.id) {
+    return res.status(403).json({ error: "You don't have access to this meeting" });
+  }
 
   const transcript = meeting.transcript || "";
   if (!transcript) return res.status(400).json({ error: "No transcript available to process" });
@@ -58,6 +73,9 @@ router.post("/:id/process", requireAuth, (req, res) => {
       id: `ai-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       ...item,
       meetingId: meeting.id,
+      ownerId: req.user.id,
+      syncedTo: null,
+      syncedAt: null,
     };
     db.actionItems.push(rec);
     created.push(rec);
@@ -66,18 +84,44 @@ router.post("/:id/process", requireAuth, (req, res) => {
   meeting.status = "processed";
   meeting.summary = summarize(transcript, items);
 
-  const sentCount = pushToIntegrations(db, created);
+  const pushedTools = pushToIntegrations(db, req.user.id, created);
+  meeting.pushedTo = pushedTools;
   save();
 
-  res.json({ meeting, items: created, integrationPushCount: sentCount });
+  res.json({ meeting, items: created, integrationPushCount: pushedTools.length, pushedTo: pushedTools });
 });
 
-function pushToIntegrations(db, items) {
-  const active = db.integrations.filter((i) => i.connected && i.type === "task");
-  for (const item of items.slice(0, active.length)) {
-    item.syncedTo = active[Math.floor(Math.random() * active.length)].name;
-  }
-  return items.filter((i) => i.syncedTo).length;
+function itemsFor(db, meetingId) {
+  return db.actionItems
+    .filter((i) => i.meetingId === meetingId)
+    .map((i) => ({
+      ...i,
+      assignee: i.assigneeId ? db.members.find((m) => m.id === i.assigneeId) ?? null : null,
+    }));
+}
+
+function pushToIntegrations(db, ownerId, items) {
+  const active = db.connections
+    .filter((c) => c.ownerId === ownerId && c.connected && c.tokenExpiresAt && new Date(c.tokenExpiresAt) > new Date())
+    .map((c) => db.integrations.find((i) => i.id === c.integrationId))
+    .filter((i) => i && i.type === "task");
+
+  if (active.length === 0) return [];
+
+  const now = new Date().toISOString();
+  const pushed = [];
+  items.forEach((item, idx) => {
+    const tool = active[idx % active.length];
+    item.syncedTo = tool.name;
+    item.syncedAt = now;
+    item.syncedToId = tool.id;
+    if (!pushed.includes(tool.name)) pushed.push(tool.name);
+    const conn = db.connections.find(
+      (c) => c.ownerId === ownerId && c.integrationId === tool.id,
+    );
+    if (conn) conn.lastSyncedAt = now;
+  });
+  return pushed;
 }
 
 export default router;

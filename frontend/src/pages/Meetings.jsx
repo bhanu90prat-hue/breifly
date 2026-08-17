@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Mic, Sparkles } from "lucide-react";
+import { Plus, Mic, Sparkles, Plug } from "lucide-react";
 import { api } from "../api/client.js";
 import { Button } from "../components/ui/button.jsx";
 import { Card, CardContent } from "../components/ui/card.jsx";
@@ -130,6 +130,22 @@ export default function Meetings({ onNotify }) {
                       {fmtDate(m.startedAt)} · {m.durationMin || "—"} min ·{" "}
                       {m.attendees?.length ?? 0} attendees · via {m.source}
                     </div>
+                    {m.pushedTo?.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-600">
+                          Pushed to
+                        </span>
+                        {m.pushedTo.map((tool) => (
+                          <span
+                            key={tool}
+                            className="inline-flex items-center gap-1 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-1.5 py-px text-[10px] font-medium text-indigo-400"
+                          >
+                            <Plug size={10} strokeWidth={1.5} />
+                            {tool}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {m.actionItems?.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {m.actionItems.map((a) => (

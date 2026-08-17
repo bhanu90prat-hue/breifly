@@ -52,6 +52,8 @@ export const api = {
   deleteActionItem: (id) =>
     request(`/action-items/${id}`, { method: "DELETE" }),
   integrations: () => request("/integrations"),
+  startIntegrationConnect: (id) =>
+    request(`/integrations/${id}/connect`, { method: "POST" }),
   toggleIntegration: (id, connected) =>
     request(`/integrations/${id}`, {
       method: "PATCH",

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Plug } from "lucide-react";
 import { api } from "../api/client.js";
 import { Button } from "../components/ui/button.jsx";
 import { Card } from "../components/ui/card.jsx";
@@ -159,14 +159,20 @@ export default function ActionItems({ currentUser, onNotify }) {
                       {item.overdue && (
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
                       )}
-                      <div className="min-w-0">
-                        <div className="truncate font-medium text-zinc-100">{item.title}</div>
-                        {item.meeting && (
-                          <div className="text-[11px] text-zinc-500">
-                            from {item.meeting.title}
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-zinc-100">{item.title}</div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
+                            {item.meeting && (
+                              <span className="truncate">from {item.meeting.title}</span>
+                            )}
+                            {item.syncedTo && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-1.5 py-px text-[10px] font-medium text-indigo-400">
+                                <Plug size={10} strokeWidth={1.5} />
+                                {item.syncedTo}
+                              </span>
+                            )}
                           </div>
-                        )}
-                      </div>
+                        </div>
                     </div>
                   </td>
                   <td className="px-4 py-2.5">
